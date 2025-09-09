@@ -1,0 +1,21 @@
+version: '3.9'
+services:
+  db:
+    image: postgres:14
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: vidhura
+      POSTGRES_PASSWORD: vidhura
+      POSTGRES_DB: vidhura
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  mailhog:
+    image: mailhog/mailhog:latest
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+volumes:
+  pgdata: {}

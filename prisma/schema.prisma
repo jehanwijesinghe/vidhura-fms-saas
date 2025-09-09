@@ -1,0 +1,123 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  CLIENT
+  STAFF
+}
+
+enum StockType {
+  IN
+  OUT
+}
+
+model Client {
+  id                 String    @id @default(cuid())
+  name               String
+  revenueViewFactor  Decimal   @db.Decimal(5,2) @default(1.00)
+  currencyCode       String    @default("LKR")
+  brandPrimary       String?   // e.g., "#4F46E5"
+  brandAccent        String?   // e.g., "#22C55E"
+  logoBase64         String?
+  users              User[]
+  products           Product[]
+  sales              Sale[]
+  expenses           Expense[]
+  stockMovements     StockMovement[]
+  auditLogs          AuditLog[]
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  passwordHash String
+  role         Role
+  clientId     String?
+  client       Client?  @relation(fields: [clientId], references: [id])
+  createdAt    DateTime @default(now())
+}
+
+model Product {
+  id         String   @id @default(cuid())
+  clientId   String
+  client     Client   @relation(fields: [clientId], references: [id])
+  name       String
+  sku        String?
+  unitPrice  Decimal  @db.Decimal(10,2)
+  isArchived Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  deletedAt  DateTime?
+  movements  StockMovement[]
+  items      SaleItem[]
+}
+
+model StockMovement {
+  id        String    @id @default(cuid())
+  clientId  String
+  client    Client    @relation(fields: [clientId], references: [id])
+  productId String
+  product   Product   @relation(fields: [productId], references: [id])
+  type      StockType
+  quantity  Int
+  note      String?
+  date      DateTime  @default(now())
+}
+
+model Sale {
+  id          String     @id @default(cuid())
+  clientId    String
+  client      Client     @relation(fields: [clientId], references: [id])
+  customerName String?
+  subtotal    Decimal    @db.Decimal(10,2)
+  discount    Decimal    @db.Decimal(10,2) @default(0)
+  tax         Decimal    @db.Decimal(10,2) @default(0)
+  total       Decimal    @db.Decimal(10,2)
+  date        DateTime   @default(now())
+  items       SaleItem[]
+  deletedAt   DateTime?
+}
+
+model SaleItem {
+  id         String   @id @default(cuid())
+  saleId     String
+  sale       Sale     @relation(fields: [saleId], references: [id])
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id])
+  quantity   Int
+  unitPrice  Decimal  @db.Decimal(10,2)
+  lineTotal  Decimal  @db.Decimal(10,2)
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  clientId    String
+  client      Client   @relation(fields: [clientId], references: [id])
+  category    String
+  description String?
+  amount      Decimal  @db.Decimal(10,2)
+  date        DateTime @default(now())
+  receiptUrl  String?
+  deletedAt   DateTime?
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  clientId  String?
+  client    Client?  @relation(fields: [clientId], references: [id])
+  userId    String?
+  action    String
+  entity    String
+  entityId  String
+  meta      Json?
+  createdAt DateTime @default(now())
+}
